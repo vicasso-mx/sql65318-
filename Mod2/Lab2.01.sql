@@ -1,116 +1,71 @@
-USE master;
-GO
-IF EXISTS (SELECT name FROM sys.databases WHERE name = 'IndexTuningLab')
-BEGIN
-    
-ALTER DATABASE IndexTuningLab SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-    
-DROP DATABASE IndexTuningLab;
-END
-GO
-CREATE DATABASE IndexTuningLab;
-GO
 USE IndexTuningLab;
 GO
--- Create a large Orders table without indexes
-CREATE TABLE dbo.Orders (
-    
-OrderID INT IDENTITY(1,1) NOT NULL,
-    
-CustomerID INT NOT NULL,
-    
-OrderDate DATETIME NOT NULL,
-    
-ShipDate DATETIME NULL,
-    
-OrderTotal DECIMAL(18,2) NOT NULL,
-    
-OrderStatus VARCHAR(20) NOT NULL,
-    
-ShipCity VARCHAR(50) NOT NULL,
-    
-ShipRegion VARCHAR(50) NULL,
-    
-ProductCategory VARCHAR(50) NOT NULL
-);
-GO
--- Populate with 500,000 rows
-INSERT INTO dbo.Orders (CustomerID, OrderDate, ShipDate, OrderTotal,
- 
-OrderStatus, ShipCity, ShipRegion, ProductCategory)
-SELECT 
-    
-ABS(CHECKSUM(NEWID())) % 10000 + 1,
-    
-DATEADD(DAY, -ABS(CHECKSUM(NEWID())) % 1095, GETDATE()),
-    
-DATEADD(DAY, ABS(CHECKSUM(NEWID())) % 7, DATEADD(DAY, -
-ABS(CHECKSUM(NEWID())) % 1095, GETDATE())),
-    
-ABS(CHECKSUM(NEWID())) % 5000 + 10.00,
 
-    
-CASE ABS(CHECKSUM(NEWID())) % 4
-        
-WHEN 0 THEN 'Pending'
-        
-WHEN 1 THEN 'Shipped'
-        
-WHEN 2 THEN 'Delivered'
-        
-ELSE 'Cancelled'
-    
-END,
-    
-CASE ABS(CHECKSUM(NEWID())) % 10
-        
-WHEN 0 THEN 'Seattle'
-        
-WHEN 1 THEN 'Portland'
-        
-WHEN 2 THEN 'San Francisco'
-        
-WHEN 3 THEN 'Los Angeles'
-        
-WHEN 4 THEN 'Denver'
-        
-WHEN 5 THEN 'Chicago'
-        
-WHEN 6 THEN 'New York'
-        
-WHEN 7 THEN 'Boston'
-        
-WHEN 8 THEN 'Miami'
-        
-ELSE 'Dallas'
-    
-END,
-    
-CASE ABS(CHECKSUM(NEWID())) % 4
-        
-WHEN 0 THEN 'West'
-        
-WHEN 1 THEN 'Midwest'
-        
-WHEN 2 THEN 'East'
-        
-ELSE 'South'
-    
-END,
-    
-CASE ABS(CHECKSUM(NEWID())) % 5
-        
-WHEN 0 THEN 'Electronics'
-        
-WHEN 1 THEN 'Clothing'
-        
-WHEN 2 THEN 'Home Goods'
-        
-WHEN 3 THEN 'Books'
-        
-ELSE 'Sporting Goods'
-    
-END
-FROM sys.all_columns c1
-CROSS JOIN sys.all_columns c2;
+ALTER DATABASE IndexTuningLab SET RECOVERY SIMPLE;
+GO
+
+SET NOCOUNT ON;
+SET IMPLICIT_TRANSACTIONS OFF;
+
+IF @@TRANCOUNT <> 0
+    THROW 50001, 'Ejecuta la carga en una sesión sin transacciones abiertas.', 1;
+
+DECLARE @TotalFilas    int = 500000;
+DECLARE @TamanoLote    int = 10000;
+DECLARE @Cargadas      bigint = (SELECT COUNT_BIG(*) FROM dbo.Orders);
+DECLARE @FilasDelLote  int;
+DECLARE @Hoy           datetime = GETDATE();
+
+IF @Cargadas > @TotalFilas
+    THROW 50002, 'Orders ya supera las 500,000 filas previstas.', 1;
+
+WHILE @Cargadas < @TotalFilas
+BEGIN
+    SET @FilasDelLote =
+        CASE WHEN @TotalFilas - @Cargadas < @TamanoLote
+             THEN @TotalFilas - @Cargadas
+             ELSE @TamanoLote
+        END;
+
+    INSERT INTO dbo.Orders
+        (CustomerID, OrderDate, ShipDate, OrderTotal,
+         OrderStatus, ShipCity, ShipRegion, ProductCategory)
+    SELECT TOP (@FilasDelLote)
+        ABS(CHECKSUM(NEWID()) % 10000) + 1,
+
+        DATEADD(DAY, -ABS(CHECKSUM(NEWID()) % 1095), @Hoy),
+
+        DATEADD(DAY, ABS(CHECKSUM(NEWID()) % 7),
+            DATEADD(DAY, -ABS(CHECKSUM(NEWID()) % 1095), @Hoy)),
+
+        ABS(CHECKSUM(NEWID()) % 5000) + 10.00,
+
+        CHOOSE(1 + ABS(CHECKSUM(NEWID()) % 4),
+            'Pending', 'Shipped', 'Delivered', 'Cancelled'),
+
+        CHOOSE(1 + ABS(CHECKSUM(NEWID()) % 10),
+            'Seattle', 'Portland', 'San Francisco', 'Los Angeles', 'Denver',
+            'Chicago', 'New York', 'Boston', 'Miami', 'Dallas'),
+
+        CHOOSE(1 + ABS(CHECKSUM(NEWID()) % 4),
+            'West', 'Midwest', 'East', 'South'),
+
+        CHOOSE(1 + ABS(CHECKSUM(NEWID()) % 5),
+            'Electronics', 'Clothing', 'Home Goods', 'Books', 'Sporting Goods')
+    FROM sys.all_columns AS c1
+    CROSS JOIN sys.all_columns AS c2;
+
+    SET @Cargadas += @@ROWCOUNT;
+    CHECKPOINT;
+END;
+
+-- Verificar el total y los dos predicados que antes devolvían cero filas.
+SELECT
+    COUNT_BIG(*) AS TotalOrdenes,
+    COUNT_BIG(CASE WHEN OrderStatus = 'Shipped' AND ShipCity = 'Seattle'
+                   THEN 1 END) AS Consulta2_ShippedSeattle,
+    COUNT_BIG(CASE WHEN OrderStatus = 'Delivered'
+                    AND OrderTotal BETWEEN 1000 AND 2000
+                   THEN 1 END) AS Consulta4_DeliveredEnRango
+FROM dbo.Orders;
 GO
