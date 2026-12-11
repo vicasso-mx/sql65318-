@@ -1,0 +1,363 @@
+----****** CONSULTA 1
+
+USE IndexTuningLab;
+GO -- No forma parte del ANSI de SQL, es propio de MS SQL Server.
+
+--DBCC FREEPROCCACHE;
+--GO
+
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+GO
+
+SELECT OrderID, CustomerID, OrderDate, OrderTotal, OrderStatus
+FROM dbo.Orders
+WHERE CustomerID = 5000
+AND OrderDate >= '20230101'
+ORDER BY OrderDate DESC;
+GO
+
+/*
+ANTES
+SQL Server parse and compile time: 
+   CPU time = 93 ms, elapsed time = 118 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+(50 rows affected)
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Orders'. Scan count 1, logical reads 5150, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 47 ms,  elapsed time = 67 ms.
+
+Completion time: 2026-12-10T19:38:39.9889999-06:00
+
+
+DESPUES
+
+
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 3 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+(50 rows affected)
+Table 'Orders'. Scan count 1, logical reads 4, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+Completion time: 2026-12-10T20:37:29.3655856-06:00
+
+
+*/
+
+
+
+
+---******* CONSULTA 2
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+GO
+
+SELECT OrderID, CustomerID, ShipCity, OrderTotal
+FROM dbo.Orders
+WHERE OrderStatus = 'Shipped'
+AND ShipCity = 'Seattle';
+GO
+
+
+/*
+
+aNTES
+SQL Server parse and compile time: 
+   CPU time = 309 ms, elapsed time = 309 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+(12500 rows affected)
+Table 'Orders'. Scan count 1, logical reads 5150, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 78 ms,  elapsed time = 176 ms.
+
+Completion time: 2026-12-10T19:42:42.1210006-06:00
+
+
+despues
+
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 1 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+(12500 rows affected)
+Table 'Orders'. Scan count 1, logical reads 71, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 154 ms.
+
+Completion time: 2026-12-10T20:38:18.7916055-06:00
+
+
+*/
+
+
+
+
+
+-----******/ CONSULTA 3
+
+
+
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+GO
+
+SELECT ProductCategory, COUNT(*) AS OC, SUM(OrderTotal) AS OT
+FROM dbo.Orders
+WHERE OrderDate >= '20240101'
+GROUP BY ProductCategory;
+GO
+
+/*
+
+ANTES
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 8 ms.
+
+(5 rows affected)
+Table 'Orders'. Scan count 5, logical reads 5150, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 172 ms,  elapsed time = 60 ms.
+
+Completion time: 2026-12-10T19:47:09.9901029-06:00
+
+
+
+DESPUES
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 8 ms, elapsed time = 8 ms.
+
+(5 rows affected)
+Table 'Orders'. Scan count 1, logical reads 1690, physical reads 0, page server reads 0, read-ahead reads 12, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 15 ms,  elapsed time = 64 ms.
+
+Completion time: 2026-12-10T20:39:00.8015032-06:00
+
+
+
+*/
+
+
+
+---****** CONSULTA 4
+
+
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+GO
+
+SELECT OrderID, CustomerID, OrderDate, OrderTotal
+FROM dbo.Orders
+WHERE OrderTotal BETWEEN 1000 AND 2000
+AND OrderStatus = 'Delivered';
+GO
+
+/*
+anes
+
+
+SQL Server parse and compile time: 
+   CPU time = 133 ms, elapsed time = 133 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+(25010 rows affected)
+Table 'Orders'. Scan count 1, logical reads 5150, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+(1 row affected)
+
+ SQL Server Execution Times:
+   CPU time = 140 ms,  elapsed time = 277 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+Completion time: 2026-12-10T19:51:57.1488942-06:00
+
+
+
+despeus
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 3 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+(25010 rows affected)
+Table 'Orders'. Scan count 1, logical reads 538, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+(1 row affected)
+
+ SQL Server Execution Times:
+   CPU time = 31 ms,  elapsed time = 224 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+Completion time: 2026-12-10T20:39:50.4035366-06:00
+
+
+*/
+
+
+
+----**** INDICES FALTANTES
+
+
+
+
+
+USE IndexTuningLab;
+GO
+
+SELECT
+    CAST(s.user_seeks * s.avg_total_user_cost * (s.avg_user_impact * 0.01)
+         AS decimal(18,2)) AS improvement_measure,
+        k.key_columns
+        , d.statement
+        , d.included_columns,      
+    s.user_seeks,
+    s.avg_total_user_cost,
+    s.avg_user_impact,
+    d.equality_columns,
+    d.inequality_columns,
+    d.included_columns,
+    OBJECT_NAME(d.object_id) AS table_name
+FROM sys.dm_db_missing_index_details AS d
+JOIN sys.dm_db_missing_index_groups AS g
+    ON g.index_handle = d.index_handle
+JOIN sys.dm_db_missing_index_group_stats AS s
+    ON s.group_handle = g.index_group_handle
+CROSS APPLY (VALUES (
+    CONCAT_WS(', ', d.equality_columns, d.inequality_columns)
+)) AS k(key_columns)
+WHERE d.database_id = DB_ID()
+  AND d.object_id = OBJECT_ID(N'dbo.Orders')
+ORDER BY improvement_measure DESC;
+GO
+
+
+
+
+
+
+-----****** CREACION DE INDICES
+
+Clustered 
+non clustered
+
+Nivel no hoja
+Nivel hoja: todas las columnas de la tabla
+*/
+
+select top 10 * from dbo.Orders
+
+CREATE CLUSTERED INDEX CI_Orders_OrderID
+ON dbo.Orders (OrderID);
+GO
+
+CREATE NONCLUSTERED INDEX NCI_Orders_CustomerID_OrderDate
+ON dbo.Orders (CustomerID, OrderDate DESC)
+INCLUDE (OrderTotal, OrderStatus);
+GO
+
+
+CREATE NONCLUSTERED INDEX NCI_Orders_OrderStatus_ShipCity
+ON dbo.Orders (OrderStatus, ShipCity)
+INCLUDE (CustomerID, OrderTotal);
+GO
+
+
+
+CREATE NONCLUSTERED INDEX NCI_Orders_OrderDate_ProductCategory
+ON dbo.Orders (OrderDate, ProductCategory)
+INCLUDE (OrderTotal);
+GO
+
+
+
+CREATE NONCLUSTERED INDEX NCI_Orders_
+ON dbo.Orders (OrderTotal, OrderStatus)
+INCLUDE (CustomerID, OrderDate);
+GO
+
+
+
+
+
